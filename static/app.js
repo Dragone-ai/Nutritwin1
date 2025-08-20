@@ -17,8 +17,8 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Form validation feedback
-    const forms = document.querySelectorAll('.needs-validation');
-    forms.forEach(form => {
+    const validationForms = document.querySelectorAll('.needs-validation');
+    validationForms.forEach(form => {
         form.addEventListener('submit', function(event) {
             if (!form.checkValidity()) {
                 event.preventDefault();

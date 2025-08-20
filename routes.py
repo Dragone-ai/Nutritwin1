@@ -14,15 +14,14 @@ def index():
 def profile():
     if request.method == 'POST':
         try:
-            user = User(
-                name=request.form['name'],
-                age=int(request.form['age']),
-                gender=request.form['gender'],
-                diet_preference=request.form['diet_preference'],
-                weight=float(request.form.get('weight', 0)) or None,
-                height=float(request.form.get('height', 0)) or None,
-                activity_level=request.form.get('activity_level', 'moderate')
-            )
+            user = User()
+            user.name = request.form['name']
+            user.age = int(request.form['age'])
+            user.gender = request.form['gender']
+            user.diet_preference = request.form['diet_preference']
+            user.weight = float(request.form.get('weight', 0)) or None
+            user.height = float(request.form.get('height', 0)) or None
+            user.activity_level = request.form.get('activity_level', 'moderate')
             db.session.add(user)
             db.session.commit()
             flash('Profile created successfully!', 'success')
@@ -69,13 +68,12 @@ def log_food(user_id):
     
     if request.method == 'POST':
         try:
-            food_log = FoodLog(
-                user_id=user_id,
-                food_id=int(request.form['food_id']),
-                quantity_grams=float(request.form['quantity']),
-                meal_type=request.form['meal_type'],
-                logged_at=datetime.strptime(request.form.get('date', str(date.today())), '%Y-%m-%d').date()
-            )
+            food_log = FoodLog()
+            food_log.user_id = user_id
+            food_log.food_id = int(request.form['food_id'])
+            food_log.quantity_grams = float(request.form['quantity'])
+            food_log.meal_type = request.form['meal_type']
+            food_log.logged_at = datetime.strptime(request.form.get('date', str(date.today())), '%Y-%m-%d').date()
             db.session.add(food_log)
             db.session.commit()
             flash('Food logged successfully!', 'success')
@@ -92,7 +90,7 @@ def log_food(user_id):
     else:  # non-veg
         foods = Food.query.all()
     
-    return render_template('log_food.html', user=user, foods=foods)
+    return render_template('log_food.html', user=user, foods=foods, date=date)
 
 @app.route('/api/food_search')
 def food_search():
