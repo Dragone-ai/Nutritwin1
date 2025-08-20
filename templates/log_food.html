@@ -440,43 +440,59 @@
         };
         addComboFood(dummyFood);
         
-        // Make the food name clickable to search
-        const lastAdded = document.querySelector('#additional_foods .card:last-child');
-        const foodNameElement = lastAdded.querySelector('strong');
-        foodNameElement.style.cursor = 'pointer';
-        foodNameElement.style.textDecoration = 'underline';
-        foodNameElement.onclick = function() {
-            // Create a mini search for this additional food
-            const searchInput = document.createElement('input');
-            searchInput.type = 'text';
-            searchInput.className = 'form-control form-control-sm';
-            searchInput.placeholder = 'Search food...';
-            foodNameElement.replaceWith(searchInput);
+        // Wait a moment for DOM to update, then make the food name clickable
+        setTimeout(() => {
+            const lastAdded = document.querySelector('#additional_foods .card:last-child');
+            if (!lastAdded) return;
             
-            // Add search functionality similar to main search
-            searchInput.addEventListener('input', function() {
-                const query = this.value.trim();
-                if (query.length < 2) return;
+            const foodNameElement = lastAdded.querySelector('strong');
+            if (!foodNameElement) return;
+            
+            foodNameElement.style.cursor = 'pointer';
+            foodNameElement.style.textDecoration = 'underline';
+            foodNameElement.onclick = function() {
+                // Create a mini search for this additional food
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.className = 'form-control form-control-sm';
+                searchInput.placeholder = 'Search food...';
+                foodNameElement.replaceWith(searchInput);
                 
-                fetch(`/api/food_search?q=${encodeURIComponent(query)}&diet={{ user.diet_preference }}`)
-                    .then(response => response.json())
-                    .then(foods => {
-                        if (foods.length > 0) {
-                            const food = foods[0]; // Take first result
-                            searchInput.replaceWith(document.createElement('strong'));
-                            const newFoodName = searchInput.parentElement.querySelector('strong');
-                            newFoodName.textContent = food.name;
-                            
-                            // Update hidden inputs
-                            lastAdded.querySelector('input[name="additional_food_ids[]"]').value = food.id;
-                            lastAdded.querySelector('input[name="additional_food_names[]"]').value = food.name;
-                            lastAdded.querySelector('small').textContent = `${food.calories_per_100g} cal/100g`;
-                        }
-                    });
-            });
-            
-            searchInput.focus();
-        };
+                // Add search functionality similar to main search
+                searchInput.addEventListener('input', function() {
+                    const query = this.value.trim();
+                    if (query.length < 2) return;
+                    
+                    fetch(`/api/food_search?q=${encodeURIComponent(query)}&diet={{ user.diet_preference }}`)
+                        .then(response => response.json())
+                        .then(foods => {
+                            if (foods.length > 0) {
+                                const food = foods[0]; // Take first result
+                                const newFoodName = document.createElement('strong');
+                                newFoodName.textContent = food.name;
+                                searchInput.replaceWith(newFoodName);
+                                
+                                // Update hidden inputs safely
+                                const parentCard = newFoodName.closest('.card');
+                                if (parentCard) {
+                                    const foodIdInput = parentCard.querySelector('input[name="additional_food_ids[]"]');
+                                    const foodNameInput = parentCard.querySelector('input[name="additional_food_names[]"]');
+                                    const calorieDisplay = parentCard.querySelector('small');
+                                    
+                                    if (foodIdInput) foodIdInput.value = food.id;
+                                    if (foodNameInput) foodNameInput.value = food.name;
+                                    if (calorieDisplay) calorieDisplay.textContent = `${food.calories_per_100g} cal/100g`;
+                                }
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Search error:', error);
+                        });
+                });
+                
+                searchInput.focus();
+            };
+        }, 100);
     });
 
     // Update combo suggestions when meal type changes
