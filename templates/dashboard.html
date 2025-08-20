@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ user.name }} - NutriTwin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- User Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient border-0">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h2 class="mb-1">
+                                <i class="fas fa-user-circle me-2"></i>{{ user.name }}'s Dashboard
+                            </h2>
+                            <p class="mb-0 text-muted">
+                                Age: {{ user.age }} | {{ user.gender.title() }} | 
+                                Diet: {{ user.diet_preference.title() }} |
+                                Activity: {{ user.activity_level.title() }}
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <a href="{{ url_for('log_food', user_id=user.id) }}" class="btn btn-success me-2">
+                                <i class="fas fa-plus me-1"></i>Log Food
+                            </a>
+                            <a href="{{ url_for('edit_profile', user_id=user.id) }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-edit me-1"></i>Edit Profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nutrition Overview -->
+    {% if who_standard %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Today's Nutrition Overview
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- Calories -->
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <div class="card border-primary">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title text-primary">Calories</h6>
+                                    <h4>{{ "%.0f"|format(nutrition_data.calories) }}</h4>
+                                    <small class="text-muted">/ {{ "%.0f"|format(who_standard.calories) }} kcal</small>
+                                    <div class="progress mt-2">
+                                        {% set calorie_pct = (nutrition_data.calories / who_standard.calories * 100) %}
+                                        <div class="progress-bar bg-primary" style="width: {{ [calorie_pct, 100] | min }}%"></div>
+                                    </div>
+                                    <small class="text-{{ 'success' if calorie_pct >= 90 and calorie_pct <= 110 else 'warning' if calorie_pct > 110 else 'danger' }}">
+                                        {{ "%.0f"|format(calorie_pct) }}%
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Protein -->
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <div class="card border-success">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title text-success">Protein</h6>
+                                    <h4>{{ "%.1f"|format(nutrition_data.protein) }}g</h4>
+                                    <small class="text-muted">/ {{ "%.0f"|format(who_standard.protein) }}g</small>
+                                    <div class="progress mt-2">
+                                        {% set protein_pct = (nutrition_data.protein / who_standard.protein * 100) %}
+                                        <div class="progress-bar bg-success" style="width: {{ [protein_pct, 100] | min }}%"></div>
+                                    </div>
+                                    <small class="text-{{ 'success' if protein_pct >= 90 else 'danger' }}">
+                                        {{ "%.0f"|format(protein_pct) }}%
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fiber -->
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <div class="card border-info">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title text-info">Fiber</h6>
+                                    <h4>{{ "%.1f"|format(nutrition_data.fiber) }}g</h4>
+                                    <small class="text-muted">/ {{ "%.0f"|format(who_standard.fiber) }}g</small>
+                                    <div class="progress mt-2">
+                                        {% set fiber_pct = (nutrition_data.fiber / who_standard.fiber * 100) %}
+                                        <div class="progress-bar bg-info" style="width: {{ [fiber_pct, 100] | min }}%"></div>
+                                    </div>
+                                    <small class="text-{{ 'success' if fiber_pct >= 90 else 'danger' }}">
+                                        {{ "%.0f"|format(fiber_pct) }}%
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Iron -->
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <div class="card border-warning">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title text-warning">Iron</h6>
+                                    <h4>{{ "%.1f"|format(nutrition_data.iron) }}mg</h4>
+                                    <small class="text-muted">/ {{ "%.0f"|format(who_standard.iron) }}mg</small>
+                                    <div class="progress mt-2">
+                                        {% set iron_pct = (nutrition_data.iron / who_standard.iron * 100) %}
+                                        <div class="progress-bar bg-warning" style="width: {{ [iron_pct, 100] | min }}%"></div>
+                                    </div>
+                                    <small class="text-{{ 'success' if iron_pct >= 90 else 'danger' }}">
+                                        {{ "%.0f"|format(iron_pct) }}%
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Nutrients Row -->
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <strong>Calcium:</strong> {{ "%.0f"|format(nutrition_data.calcium) }}/{{ "%.0f"|format(who_standard.calcium) }}mg
+                            <span class="badge bg-{{ 'success' if nutrition_data.calcium >= who_standard.calcium * 0.9 else 'danger' }}">
+                                {{ "%.0f"|format(nutrition_data.calcium / who_standard.calcium * 100) }}%
+                            </span>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <strong>Potassium:</strong> {{ "%.0f"|format(nutrition_data.potassium) }}/{{ "%.0f"|format(who_standard.potassium) }}mg
+                            <span class="badge bg-{{ 'success' if nutrition_data.potassium >= who_standard.potassium * 0.9 else 'danger' }}">
+                                {{ "%.0f"|format(nutrition_data.potassium / who_standard.potassium * 100) }}%
+                            </span>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <strong>Vitamin C:</strong> {{ "%.1f"|format(nutrition_data.vitamin_c) }}/{{ "%.0f"|format(who_standard.vitamin_c) }}mg
+                            <span class="badge bg-{{ 'success' if nutrition_data.vitamin_c >= who_standard.vitamin_c * 0.9 else 'danger' }}">
+                                {{ "%.0f"|format(nutrition_data.vitamin_c / who_standard.vitamin_c * 100) }}%
+                            </span>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <strong>Sodium:</strong> {{ "%.0f"|format(nutrition_data.sodium) }}/{{ "%.0f"|format(who_standard.sodium_max) }}mg
+                            <span class="badge bg-{{ 'warning' if nutrition_data.sodium > who_standard.sodium_max else 'success' }}">
+                                {{ "%.0f"|format(nutrition_data.sodium / who_standard.sodium_max * 100) }}%
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Today's Food Logs -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-utensils me-2"></i>Today's Food Log
+                    </h5>
+                    <span class="badge bg-secondary">{{ today_logs|length }} items</span>
+                </div>
+                <div class="card-body">
+                    {% if today_logs %}
+                        {% for log in today_logs %}
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <div>
+                                <strong>{{ log.food.name }}</strong>
+                                <div class="small text-muted">
+                                    {{ log.meal_type.title() }} • {{ log.quantity_grams }}g • 
+                                    {{ "%.0f"|format(log.food.calories_per_100g * log.quantity_grams / 100) }} cal
+                                </div>
+                            </div>
+                            <a href="{{ url_for('delete_food_log', log_id=log.id) }}" 
+                               class="btn btn-outline-danger btn-sm"
+                               onclick="return confirm('Delete this food log?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-utensils fa-2x mb-2"></i>
+                            <p>No food logged today</p>
+                            <a href="{{ url_for('log_food', user_id=user.id) }}" class="btn btn-success">
+                                <i class="fas fa-plus me-1"></i>Log Your First Meal
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>AI Recommendations
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Food Recommendations -->
+                    {% if food_recommendations %}
+                        <h6 class="text-success mb-3">
+                            <i class="fas fa-apple-alt me-1"></i>Recommended Foods
+                        </h6>
+                        {% for rec in food_recommendations %}
+                        <div class="alert alert-success py-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong>{{ rec.food.name }}</strong>
+                                    <div class="small">{{ rec.reason }}</div>
+                                </div>
+                                <span class="badge bg-success">{{ rec.food.category }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Exercise Recommendations -->
+                    {% if exercise_recommendations %}
+                        <h6 class="text-warning mb-3 mt-4">
+                            <i class="fas fa-running me-1"></i>Recommended Exercises
+                        </h6>
+                        {% for rec in exercise_recommendations %}
+                        <div class="alert alert-warning py-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong>{{ rec.exercise.name }}</strong>
+                                    <div class="small">{{ rec.reason }}</div>
+                                </div>
+                                <span class="badge bg-warning">{{ rec.minutes }} min</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if not food_recommendations and not exercise_recommendations %}
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-check-circle fa-2x mb-2 text-success"></i>
+                            <p>Great job! Your nutrition looks well balanced today.</p>
+                            <small>Keep logging your meals to get personalized recommendations.</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nutrition Chart -->
+    {% if nutrition_data and who_standard %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Nutrition vs WHO Standards
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="nutritionChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if nutrition_data and who_standard %}
+<script>
+    // Nutrition Chart
+    const ctx = document.getElementById('nutritionChart').getContext('2d');
+    const nutritionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Calories', 'Protein (g)', 'Fiber (g)', 'Calcium (mg)', 'Iron (mg)', 'Vitamin C (mg)'],
+            datasets: [{
+                label: 'Your Intake',
+                data: [
+                    {{ nutrition_data.calories }},
+                    {{ nutrition_data.protein }},
+                    {{ nutrition_data.fiber }},
+                    {{ nutrition_data.calcium }},
+                    {{ nutrition_data.iron }},
+                    {{ nutrition_data.vitamin_c }}
+                ],
+                backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }, {
+                label: 'WHO Standard',
+                data: [
+                    {{ who_standard.calories }},
+                    {{ who_standard.protein }},
+                    {{ who_standard.fiber }},
+                    {{ who_standard.calcium }},
+                    {{ who_standard.iron }},
+                    {{ who_standard.vitamin_c }}
+                ],
+                backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                borderColor: 'rgba(255, 99, 132, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Daily Nutrition Comparison'
+                },
+                legend: {
+                    display: true
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                },
+                x: {
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

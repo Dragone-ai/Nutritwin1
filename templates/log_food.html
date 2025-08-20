@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Log Food - {{ user.name }} - NutriTwin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <!-- Food Logging Form -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-utensils me-2"></i>Log Food Intake
+                    </h4>
+                    <span class="badge bg-primary">{{ user.name }}</span>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="food_search" class="form-label">
+                                    <i class="fas fa-search me-1"></i>Search Food
+                                </label>
+                                <input type="text" class="form-control" id="food_search" 
+                                       placeholder="Type to search foods..." autocomplete="off">
+                                <input type="hidden" id="food_id" name="food_id" required>
+                                <div id="food_results" class="mt-2"></div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="meal_type" class="form-label">
+                                    <i class="fas fa-clock me-1"></i>Meal Type *
+                                </label>
+                                <select class="form-select" id="meal_type" name="meal_type" required>
+                                    <option value="">Select Meal</option>
+                                    <option value="breakfast">🌅 Breakfast</option>
+                                    <option value="lunch">🌞 Lunch</option>
+                                    <option value="dinner">🌙 Dinner</option>
+                                    <option value="snack">🍎 Snack</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="quantity" class="form-label">
+                                    <i class="fas fa-weight-hanging me-1"></i>Quantity (grams) *
+                                </label>
+                                <input type="number" class="form-control" id="quantity" name="quantity" 
+                                       min="1" step="1" required placeholder="e.g., 150">
+                                <div class="form-text">Enter the amount in grams</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="date" class="form-label">
+                                    <i class="fas fa-calendar me-1"></i>Date
+                                </label>
+                                <input type="date" class="form-control" id="date" name="date" 
+                                       value="{{ date.today() }}">
+                            </div>
+                        </div>
+
+                        <!-- Food Info Display -->
+                        <div id="food_info" class="card bg-dark border-info mb-3" style="display: none;">
+                            <div class="card-body">
+                                <h6 class="card-title text-info">
+                                    <i class="fas fa-info-circle me-1"></i>Nutritional Information (per 100g)
+                                </h6>
+                                <div id="nutrition_display" class="row small"></div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('dashboard', user_id=user.id) }}" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-plus me-1"></i>Log Food
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Food Categories -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-list me-1"></i>Quick Add Foods
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">
+                        Your diet preference: 
+                        <span class="badge bg-{{ 'success' if user.diet_preference == 'vegan' else 'info' if user.diet_preference == 'vegetarian' else 'warning' }}">
+                            {{ user.diet_preference.title() }}
+                        </span>
+                    </p>
+                    
+                    <div class="accordion accordion-flush" id="foodCategories">
+                        <!-- Breakfast Foods -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#breakfast">
+                                    🌅 Breakfast Foods
+                                </button>
+                            </h2>
+                            <div id="breakfast" class="accordion-collapse collapse" data-bs-parent="#foodCategories">
+                                <div class="accordion-body">
+                                    {% for food in foods if food.category == 'breakfast' %}
+                                        <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1 food-quick-select" 
+                                                data-food-id="{{ food.id }}" data-food-name="{{ food.name }}" 
+                                                data-calories="{{ food.calories_per_100g }}">
+                                            {{ food.name }}
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lunch Foods -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#lunch">
+                                    🌞 Lunch Foods
+                                </button>
+                            </h2>
+                            <div id="lunch" class="accordion-collapse collapse" data-bs-parent="#foodCategories">
+                                <div class="accordion-body">
+                                    {% for food in foods if food.category == 'lunch' %}
+                                        <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1 food-quick-select" 
+                                                data-food-id="{{ food.id }}" data-food-name="{{ food.name }}" 
+                                                data-calories="{{ food.calories_per_100g }}">
+                                            {{ food.name }}
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dinner Foods -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#dinner">
+                                    🌙 Dinner Foods
+                                </button>
+                            </h2>
+                            <div id="dinner" class="accordion-collapse collapse" data-bs-parent="#foodCategories">
+                                <div class="accordion-body">
+                                    {% for food in foods if food.category == 'dinner' %}
+                                        <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1 food-quick-select" 
+                                                data-food-id="{{ food.id }}" data-food-name="{{ food.name }}" 
+                                                data-calories="{{ food.calories_per_100g }}">
+                                            {{ food.name }}
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Snacks -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#snacks">
+                                    🍎 Snacks
+                                </button>
+                            </h2>
+                            <div id="snacks" class="accordion-collapse collapse" data-bs-parent="#foodCategories">
+                                <div class="accordion-body">
+                                    {% for food in foods if food.category == 'snack' %}
+                                        <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1 food-quick-select" 
+                                                data-food-id="{{ food.id }}" data-food-name="{{ food.name }}" 
+                                                data-calories="{{ food.calories_per_100g }}">
+                                            {{ food.name }}
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Food search functionality
+    const foodSearch = document.getElementById('food_search');
+    const foodResults = document.getElementById('food_results');
+    const foodIdInput = document.getElementById('food_id');
+    const foodInfo = document.getElementById('food_info');
+    const nutritionDisplay = document.getElementById('nutrition_display');
+
+    let searchTimeout;
+
+    foodSearch.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value.trim();
+        
+        if (query.length < 2) {
+            foodResults.innerHTML = '';
+            return;
+        }
+
+        searchTimeout = setTimeout(() => {
+            fetch(`/api/food_search?q=${encodeURIComponent(query)}&diet={{ user.diet_preference }}`)
+                .then(response => response.json())
+                .then(foods => {
+                    let html = '';
+                    if (foods.length > 0) {
+                        html = '<div class="list-group">';
+                        foods.forEach(food => {
+                            html += `
+                                <button type="button" class="list-group-item list-group-item-action food-select" 
+                                        data-food='${JSON.stringify(food)}'>
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">${food.name}</h6>
+                                        <small>${food.calories_per_100g} cal/100g</small>
+                                    </div>
+                                    <small class="text-muted">${food.category}</small>
+                                </button>
+                            `;
+                        });
+                        html += '</div>';
+                    } else {
+                        html = '<div class="alert alert-info">No foods found matching your search.</div>';
+                    }
+                    foodResults.innerHTML = html;
+                })
+                .catch(error => {
+                    console.error('Search error:', error);
+                    foodResults.innerHTML = '<div class="alert alert-danger">Search failed. Please try again.</div>';
+                });
+        }, 300);
+    });
+
+    // Handle food selection
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.food-select') || e.target.closest('.food-quick-select')) {
+            let foodData;
+            
+            if (e.target.closest('.food-select')) {
+                foodData = JSON.parse(e.target.closest('.food-select').dataset.food);
+            } else {
+                const button = e.target.closest('.food-quick-select');
+                foodData = {
+                    id: button.dataset.foodId,
+                    name: button.dataset.foodName,
+                    calories_per_100g: button.dataset.calories
+                };
+            }
+            
+            selectFood(foodData);
+        }
+    });
+
+    function selectFood(food) {
+        foodIdInput.value = food.id;
+        foodSearch.value = food.name;
+        foodResults.innerHTML = '';
+        
+        // Show nutrition info
+        displayNutritionInfo(food);
+        
+        // Clear previous accordion selections
+        document.querySelectorAll('.food-quick-select').forEach(btn => {
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-outline-secondary');
+        });
+        
+        // Highlight selected quick-select button if applicable
+        const quickSelectBtn = document.querySelector(`[data-food-id="${food.id}"]`);
+        if (quickSelectBtn) {
+            quickSelectBtn.classList.remove('btn-outline-secondary');
+            quickSelectBtn.classList.add('btn-primary');
+        }
+    }
+
+    function displayNutritionInfo(food) {
+        // This would need actual nutrition data from the API
+        // For now, show basic info
+        nutritionDisplay.innerHTML = `
+            <div class="col-md-6">
+                <strong>Calories:</strong> ${food.calories_per_100g} kcal
+            </div>
+            <div class="col-md-6">
+                <strong>Category:</strong> ${food.category || 'N/A'}
+            </div>
+        `;
+        foodInfo.style.display = 'block';
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,248 @@
+/* Custom styles for NutriTwin */
+
+:root {
+    --primary-color: #0d6efd;
+    --success-color: #198754;
+    --info-color: #0dcaf0;
+    --warning-color: #ffc107;
+    --danger-color: #dc3545;
+    --dark-color: #212529;
+}
+
+/* Body and general styling */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+}
+
+/* Custom card styling */
+.card {
+    border-radius: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Feature icons */
+.feature-icon {
+    padding: 20px;
+    border-radius: 50%;
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* Progress bars */
+.progress {
+    height: 8px;
+    border-radius: 4px;
+}
+
+/* Badges */
+.badge {
+    font-size: 0.75em;
+    padding: 0.5em 0.75em;
+}
+
+/* Alert styling */
+.alert {
+    border-radius: 8px;
+    border: none;
+}
+
+/* Button styling */
+.btn {
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+/* Food search results */
+#food_results .list-group-item {
+    border-radius: 6px;
+    margin-bottom: 2px;
+    transition: all 0.2s ease;
+}
+
+#food_results .list-group-item:hover {
+    transform: translateX(5px);
+}
+
+/* Nutrition chart container */
+#nutritionChart {
+    max-height: 400px;
+}
+
+/* Accordion styling */
+.accordion-button {
+    font-weight: 500;
+}
+
+.accordion-button:not(.collapsed) {
+    background-color: rgba(var(--bs-primary-rgb), 0.1);
+    border-color: var(--bs-primary);
+}
+
+/* Food quick select buttons */
+.food-quick-select {
+    transition: all 0.2s ease;
+    margin: 2px;
+}
+
+.food-quick-select:hover {
+    transform: scale(1.05);
+}
+
+/* Responsive design improvements */
+@media (max-width: 768px) {
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .display-4 {
+        font-size: 2rem;
+    }
+    
+    .btn-lg {
+        padding: 0.75rem 1.5rem;
+    }
+}
+
+/* Custom gradient background */
+.bg-gradient {
+    background: linear-gradient(135deg, var(--bs-primary) 0%, var(--bs-info) 100%);
+    color: white;
+}
+
+/* Nutrition overview cards */
+.nutrition-card {
+    border-left: 4px solid;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.nutrition-card.calories {
+    border-left-color: var(--primary-color);
+}
+
+.nutrition-card.protein {
+    border-left-color: var(--success-color);
+}
+
+.nutrition-card.fiber {
+    border-left-color: var(--info-color);
+}
+
+.nutrition-card.iron {
+    border-left-color: var(--warning-color);
+}
+
+/* Loading states */
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+    border: 2px solid transparent;
+    border-top: 2px solid var(--bs-primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Form improvements */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Toast notifications */
+.toast {
+    border-radius: 8px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bs-dark);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--bs-secondary);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--bs-primary);
+}
+
+/* Empty state styling */
+.empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--bs-secondary);
+}
+
+.empty-state i {
+    opacity: 0.5;
+}
+
+/* Recommendation cards */
+.recommendation-card {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    border-left: 4px solid var(--bs-info);
+}
+
+.recommendation-card.food {
+    border-left-color: var(--success-color);
+}
+
+.recommendation-card.exercise {
+    border-left-color: var(--warning-color);
+}
+
+/* Nutrient progress indicators */
+.nutrient-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.nutrient-indicator.sufficient {
+    border-left: 3px solid var(--success-color);
+}
+
+.nutrient-indicator.deficient {
+    border-left: 3px solid var(--danger-color);
+}
+
+.nutrient-indicator.excess {
+    border-left: 3px solid var(--warning-color);
+}
