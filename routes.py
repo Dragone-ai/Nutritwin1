@@ -68,15 +68,35 @@ def log_food(user_id):
     
     if request.method == 'POST':
         try:
-            food_log = FoodLog()
-            food_log.user_id = user_id
-            food_log.food_id = int(request.form['food_id'])
-            food_log.quantity_grams = float(request.form['quantity'])
-            food_log.meal_type = request.form['meal_type']
-            food_log.logged_at = datetime.strptime(request.form.get('date', str(date.today())), '%Y-%m-%d').date()
-            db.session.add(food_log)
+            # Log main food
+            main_food_log = FoodLog()
+            main_food_log.user_id = user_id
+            main_food_log.food_id = int(request.form['food_id'])
+            main_food_log.quantity_grams = float(request.form['quantity'])
+            main_food_log.meal_type = request.form['meal_type']
+            main_food_log.logged_at = datetime.strptime(request.form.get('date', str(date.today())), '%Y-%m-%d').date()
+            db.session.add(main_food_log)
+            
+            # Log additional foods from combos/sides
+            additional_food_ids = request.form.getlist('additional_food_ids[]')
+            additional_quantities = request.form.getlist('additional_quantities[]')
+            additional_meal_types = request.form.getlist('additional_meal_types[]')
+            
+            foods_logged = 1  # Main food
+            
+            for i, food_id in enumerate(additional_food_ids):
+                if food_id and food_id.isdigit():  # Valid food ID
+                    additional_food_log = FoodLog()
+                    additional_food_log.user_id = user_id
+                    additional_food_log.food_id = int(food_id)
+                    additional_food_log.quantity_grams = float(additional_quantities[i]) if i < len(additional_quantities) else 50
+                    additional_food_log.meal_type = additional_meal_types[i] if i < len(additional_meal_types) else request.form['meal_type']
+                    additional_food_log.logged_at = datetime.strptime(request.form.get('date', str(date.today())), '%Y-%m-%d').date()
+                    db.session.add(additional_food_log)
+                    foods_logged += 1
+            
             db.session.commit()
-            flash('Food logged successfully!', 'success')
+            flash(f'{foods_logged} food items logged successfully!', 'success')
             return redirect(url_for('dashboard', user_id=user_id))
         except Exception as e:
             logging.error(f"Error logging food: {e}")
@@ -120,6 +140,63 @@ def food_search():
         'category': food.category,
         'calories_per_100g': food.calories_per_100g
     } for food in foods])
+
+@app.route('/api/food_combos')
+def food_combos():
+    """Get food combo suggestions for a selected food"""
+    food_name = request.args.get('food_name', '')
+    meal_type = request.args.get('meal_type', 'lunch')
+    diet_preference = request.args.get('diet', 'non-veg')
+    
+    if not food_name:
+        return jsonify({'combos': [], 'additional_sides': []})
+    
+    from food_combos import get_food_combos
+    combo_suggestions = get_food_combos(food_name, meal_type)
+    
+    # Find actual food items in database for the suggestions
+    combo_foods = []
+    additional_foods = []
+    
+    # Get combo foods from database
+    for combo_name in combo_suggestions['combos']:
+        # Apply diet filter - use contains for case-insensitive search
+        query = Food.query.filter(Food.name.contains(combo_name))
+        if diet_preference == 'vegan':
+            query = query.filter(Food.diet_type == 'vegan')
+        elif diet_preference == 'vegetarian':
+            query = query.filter(Food.diet_type.in_(['vegan', 'vegetarian']))
+        
+        food = query.first()
+        if food:
+            combo_foods.append({
+                'id': food.id,
+                'name': food.name,
+                'category': food.category,
+                'calories_per_100g': food.calories_per_100g
+            })
+    
+    # Get additional side foods
+    for side_name in combo_suggestions['additional_sides']:
+        query = Food.query.filter(Food.name.contains(side_name))
+        if diet_preference == 'vegan':
+            query = query.filter(Food.diet_type == 'vegan')
+        elif diet_preference == 'vegetarian':
+            query = query.filter(Food.diet_type.in_(['vegan', 'vegetarian']))
+        
+        food = query.first()
+        if food:
+            additional_foods.append({
+                'id': food.id,
+                'name': food.name,
+                'category': food.category,
+                'calories_per_100g': food.calories_per_100g
+            })
+    
+    return jsonify({
+        'combos': combo_foods,
+        'additional_sides': additional_foods
+    })
 
 @app.route('/edit_profile/<int:user_id>', methods=['GET', 'POST'])
 def edit_profile(user_id):

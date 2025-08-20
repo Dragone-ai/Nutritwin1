@@ -15,11 +15,12 @@
                     <span class="badge bg-primary">{{ user.name }}</span>
                 </div>
                 <div class="card-body">
-                    <form method="POST">
+                    <form method="POST" id="foodLogForm">
+                        <!-- Main Food Selection -->
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label for="food_search" class="form-label">
-                                    <i class="fas fa-search me-1"></i>Search Food
+                                    <i class="fas fa-search me-1"></i>Main Food *
                                 </label>
                                 <input type="text" class="form-control" id="food_search" 
                                        placeholder="Type to search foods..." autocomplete="off">
@@ -58,6 +59,38 @@
                                 <input type="date" class="form-control" id="date" name="date" 
                                        value="{{ date.today() }}">
                             </div>
+                        </div>
+
+                        <!-- Food Combo Suggestions -->
+                        <div id="combo_suggestions" class="mb-3" style="display: none;">
+                            <div class="card bg-light border-info">
+                                <div class="card-header">
+                                    <h6 class="mb-0 text-info">
+                                        <i class="fas fa-utensils me-1"></i>Suggested Food Combos
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div id="combo_foods" class="mb-3">
+                                        <p class="small text-muted mb-2">Perfect combinations:</p>
+                                        <div id="combo_buttons"></div>
+                                    </div>
+                                    <div id="additional_sides">
+                                        <p class="small text-muted mb-2">Additional sides (optional):</p>
+                                        <div id="side_buttons"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Food Items -->
+                        <div id="additional_foods" class="mb-3">
+                            <!-- Additional food items will be added here dynamically -->
+                        </div>
+
+                        <div class="mb-3">
+                            <button type="button" id="add_another_food" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-plus me-1"></i>Add Another Food Item
+                            </button>
                         </div>
 
                         <!-- Food Info Display -->
@@ -283,7 +316,176 @@
             quickSelectBtn.classList.remove('btn-outline-secondary');
             quickSelectBtn.classList.add('btn-primary');
         }
+        
+        // Get food combo suggestions
+        loadFoodCombos(food.name);
     }
+
+    function loadFoodCombos(foodName) {
+        const mealType = document.getElementById('meal_type').value || 'lunch';
+        const comboSuggestions = document.getElementById('combo_suggestions');
+        
+        if (!foodName.trim()) {
+            comboSuggestions.style.display = 'none';
+            return;
+        }
+        
+        fetch(`/api/food_combos?food_name=${encodeURIComponent(foodName)}&meal_type=${mealType}&diet={{ user.diet_preference }}`)
+            .then(response => response.json())
+            .then(data => {
+                const comboButtons = document.getElementById('combo_buttons');
+                const sideButtons = document.getElementById('side_buttons');
+                
+                // Clear previous suggestions
+                comboButtons.innerHTML = '';
+                sideButtons.innerHTML = '';
+                
+                if (data.combos.length > 0 || data.additional_sides.length > 0) {
+                    // Show combo foods
+                    data.combos.forEach(food => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'btn btn-success btn-sm me-2 mb-2 combo-add-btn';
+                        btn.innerHTML = `<i class="fas fa-plus me-1"></i>${food.name}`;
+                        btn.onclick = () => addComboFood(food);
+                        comboButtons.appendChild(btn);
+                    });
+                    
+                    // Show additional sides
+                    data.additional_sides.forEach(food => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'btn btn-outline-info btn-sm me-2 mb-2 side-add-btn';
+                        btn.innerHTML = `<i class="fas fa-plus me-1"></i>${food.name}`;
+                        btn.onclick = () => addComboFood(food);
+                        sideButtons.appendChild(btn);
+                    });
+                    
+                    comboSuggestions.style.display = 'block';
+                } else {
+                    comboSuggestions.style.display = 'none';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading food combos:', error);
+                comboSuggestions.style.display = 'none';
+            });
+    }
+
+    let additionalFoodCount = 0;
+
+    function addComboFood(food) {
+        additionalFoodCount++;
+        const additionalFoods = document.getElementById('additional_foods');
+        
+        const foodDiv = document.createElement('div');
+        foodDiv.className = 'card border-secondary mb-2';
+        foodDiv.id = `additional_food_${additionalFoodCount}`;
+        
+        foodDiv.innerHTML = `
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <strong>${food.name}</strong>
+                        <input type="hidden" name="additional_food_ids[]" value="${food.id}">
+                        <input type="hidden" name="additional_food_names[]" value="${food.name}">
+                        <small class="text-muted d-block">${food.calories_per_100g} cal/100g</small>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Quantity (g)</label>
+                        <input type="number" class="form-control form-control-sm" 
+                               name="additional_quantities[]" value="50" min="1" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Meal Type</label>
+                        <select class="form-select form-select-sm" name="additional_meal_types[]" required>
+                            <option value="breakfast">🌅 Breakfast</option>
+                            <option value="lunch" selected>🌞 Lunch</option>
+                            <option value="dinner">🌙 Dinner</option>
+                            <option value="snack">🍎 Snack</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm" 
+                                onclick="removeAdditionalFood(${additionalFoodCount})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        additionalFoods.appendChild(foodDiv);
+        
+        // Set the meal type to match the main food
+        const mainMealType = document.getElementById('meal_type').value;
+        if (mainMealType) {
+            foodDiv.querySelector('select[name="additional_meal_types[]"]').value = mainMealType;
+        }
+    }
+
+    function removeAdditionalFood(id) {
+        const foodDiv = document.getElementById(`additional_food_${id}`);
+        if (foodDiv) {
+            foodDiv.remove();
+        }
+    }
+
+    // Add another food manually
+    document.getElementById('add_another_food').addEventListener('click', function() {
+        const dummyFood = {
+            id: '',
+            name: 'Click to select food',
+            calories_per_100g: 0
+        };
+        addComboFood(dummyFood);
+        
+        // Make the food name clickable to search
+        const lastAdded = document.querySelector('#additional_foods .card:last-child');
+        const foodNameElement = lastAdded.querySelector('strong');
+        foodNameElement.style.cursor = 'pointer';
+        foodNameElement.style.textDecoration = 'underline';
+        foodNameElement.onclick = function() {
+            // Create a mini search for this additional food
+            const searchInput = document.createElement('input');
+            searchInput.type = 'text';
+            searchInput.className = 'form-control form-control-sm';
+            searchInput.placeholder = 'Search food...';
+            foodNameElement.replaceWith(searchInput);
+            
+            // Add search functionality similar to main search
+            searchInput.addEventListener('input', function() {
+                const query = this.value.trim();
+                if (query.length < 2) return;
+                
+                fetch(`/api/food_search?q=${encodeURIComponent(query)}&diet={{ user.diet_preference }}`)
+                    .then(response => response.json())
+                    .then(foods => {
+                        if (foods.length > 0) {
+                            const food = foods[0]; // Take first result
+                            searchInput.replaceWith(document.createElement('strong'));
+                            const newFoodName = searchInput.parentElement.querySelector('strong');
+                            newFoodName.textContent = food.name;
+                            
+                            // Update hidden inputs
+                            lastAdded.querySelector('input[name="additional_food_ids[]"]').value = food.id;
+                            lastAdded.querySelector('input[name="additional_food_names[]"]').value = food.name;
+                            lastAdded.querySelector('small').textContent = `${food.calories_per_100g} cal/100g`;
+                        }
+                    });
+            });
+            
+            searchInput.focus();
+        };
+    });
+
+    // Update combo suggestions when meal type changes
+    document.getElementById('meal_type').addEventListener('change', function() {
+        const currentFood = document.getElementById('food_search').value;
+        if (currentFood) {
+            loadFoodCombos(currentFood);
+        }
+    });
 
     function displayNutritionInfo(food) {
         // This would need actual nutrition data from the API
