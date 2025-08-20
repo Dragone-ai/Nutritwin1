@@ -69,6 +69,10 @@ def get_food_recommendations(user, nutrition_data, who_standard):
     if nutrition_data['vitamin_b12'] < who_standard.vitamin_b12 * 0.9:
         deficiencies['vitamin_b12'] = who_standard.vitamin_b12 - nutrition_data['vitamin_b12']
     
+    # Add nutrient interaction warnings for high intakes
+    interaction_warnings = get_nutrient_interaction_recommendations(nutrition_data, who_standard, user.diet_preference)
+    recommendations.extend(interaction_warnings)
+    
     # Handle high sodium
     if nutrition_data['sodium'] > who_standard.sodium_max:
         # Recommend potassium-rich foods to counteract sodium
@@ -179,3 +183,68 @@ def get_nutrient_unit(nutrient):
         'vitamin_b12': 'mcg'
     }
     return units.get(nutrient, '')
+
+
+def get_nutrient_interaction_recommendations(nutrition_data, who_standard, diet_preference):
+    """Generate recommendations for managing high nutrient intakes and interactions."""
+    recommendations = []
+    
+    # High Fiber intake warnings
+    fiber_actual = nutrition_data['fiber']
+    fiber_target = who_standard.fiber
+    if fiber_actual > fiber_target * 1.5:  # 150% of target
+        recommendations.append({
+            'food': None,
+            'reason': '🌾 High Fiber Alert: May reduce absorption of iron, zinc, calcium, and magnesium. Increase fluid intake to prevent constipation.',
+            'type': 'warning'
+        })
+        
+        # Suggest iron-rich foods based on diet
+        iron_foods = get_nutrient_rich_foods('iron', diet_preference, limit=2)
+        for food in iron_foods:
+            recommendations.append({
+                'food': food,
+                'reason': f'Balance high fiber with iron sources: {food.name} provides {food.iron_per_100g:.1f}mg iron per 100g.',
+                'type': 'balance'
+            })
+    
+    # High Magnesium intake warnings  
+    magnesium_actual = nutrition_data['magnesium']
+    magnesium_target = who_standard.magnesium
+    if magnesium_actual > magnesium_target * 1.5:  # 150% of target
+        recommendations.append({
+            'food': None,
+            'reason': '⚡ High Magnesium Alert: Very high levels may cause digestive issues. Balance with calcium for proper muscle function.',
+            'type': 'warning'
+        })
+        
+        # Suggest calcium sources based on diet
+        calcium_foods = get_nutrient_rich_foods('calcium', diet_preference, limit=2)
+        for food in calcium_foods:
+            recommendations.append({
+                'food': food,
+                'reason': f'Balance high magnesium with calcium: {food.name} provides {food.calcium_per_100g:.0f}mg calcium per 100g.',
+                'type': 'balance'
+            })
+    
+    # High Calcium intake warnings
+    calcium_actual = nutrition_data['calcium']
+    calcium_target = who_standard.calcium
+    if calcium_actual > calcium_target * 1.3:  # 130% of target (lower threshold as calcium excess is more concerning)
+        recommendations.append({
+            'food': None,
+            'reason': '🦴 High Calcium Alert: May reduce iron & magnesium absorption, risk of kidney stones. Ensure vitamin D and potassium intake.',
+            'type': 'warning'
+        })
+        
+        # Suggest potassium-rich fruits to prevent stones
+        potassium_foods = get_nutrient_rich_foods('potassium', diet_preference, limit=2)
+        for food in potassium_foods:
+            if 'fruit' in food.name.lower() or food.name.lower() in ['banana', 'orange', 'potato']:
+                recommendations.append({
+                    'food': food,
+                    'reason': f'Balance high calcium with potassium: {food.name} helps prevent kidney stones with {food.potassium_per_100g:.0f}mg potassium per 100g.',
+                    'type': 'balance'
+                })
+    
+    return recommendations
