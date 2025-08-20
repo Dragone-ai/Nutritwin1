@@ -459,35 +459,91 @@
                 foodNameElement.replaceWith(searchInput);
                 
                 // Add search functionality similar to main search
+                let searchResults = null;
+                
                 searchInput.addEventListener('input', function() {
                     const query = this.value.trim();
+                    const parentCard = this.closest('.card');
+                    
+                    // Clear previous results
+                    if (searchResults) {
+                        searchResults.remove();
+                        searchResults = null;
+                    }
+                    
                     if (query.length < 2) return;
                     
                     fetch(`/api/food_search?q=${encodeURIComponent(query)}&diet={{ user.diet_preference }}`)
                         .then(response => response.json())
                         .then(foods => {
                             if (foods.length > 0) {
-                                const food = foods[0]; // Take first result
-                                const newFoodName = document.createElement('strong');
-                                newFoodName.textContent = food.name;
-                                searchInput.replaceWith(newFoodName);
+                                // Create dropdown results
+                                searchResults = document.createElement('div');
+                                searchResults.className = 'list-group mt-1';
+                                searchResults.style.position = 'absolute';
+                                searchResults.style.zIndex = '1000';
+                                searchResults.style.maxHeight = '200px';
+                                searchResults.style.overflowY = 'auto';
+                                searchResults.style.width = '100%';
                                 
-                                // Update hidden inputs safely
-                                const parentCard = newFoodName.closest('.card');
-                                if (parentCard) {
-                                    const foodIdInput = parentCard.querySelector('input[name="additional_food_ids[]"]');
-                                    const foodNameInput = parentCard.querySelector('input[name="additional_food_names[]"]');
-                                    const calorieDisplay = parentCard.querySelector('small');
+                                foods.forEach(food => {
+                                    const resultItem = document.createElement('button');
+                                    resultItem.type = 'button';
+                                    resultItem.className = 'list-group-item list-group-item-action';
+                                    resultItem.innerHTML = `
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">${food.name}</h6>
+                                            <small>${food.calories_per_100g} cal/100g</small>
+                                        </div>
+                                        <small class="text-muted">${food.category}</small>
+                                    `;
                                     
-                                    if (foodIdInput) foodIdInput.value = food.id;
-                                    if (foodNameInput) foodNameInput.value = food.name;
-                                    if (calorieDisplay) calorieDisplay.textContent = `${food.calories_per_100g} cal/100g`;
+                                    resultItem.addEventListener('click', function() {
+                                        // Update the food selection
+                                        const newFoodName = document.createElement('strong');
+                                        newFoodName.textContent = food.name;
+                                        searchInput.replaceWith(newFoodName);
+                                        
+                                        // Update hidden inputs safely
+                                        if (parentCard) {
+                                            const foodIdInput = parentCard.querySelector('input[name="additional_food_ids[]"]');
+                                            const foodNameInput = parentCard.querySelector('input[name="additional_food_names[]"]');
+                                            const calorieDisplay = parentCard.querySelector('small');
+                                            
+                                            if (foodIdInput) foodIdInput.value = food.id;
+                                            if (foodNameInput) foodNameInput.value = food.name;
+                                            if (calorieDisplay) calorieDisplay.textContent = `${food.calories_per_100g} cal/100g`;
+                                        }
+                                        
+                                        // Remove search results
+                                        if (searchResults) {
+                                            searchResults.remove();
+                                            searchResults = null;
+                                        }
+                                    });
+                                    
+                                    searchResults.appendChild(resultItem);
+                                });
+                                
+                                // Insert results after the search input
+                                const searchContainer = parentCard.querySelector('.col-md-4');
+                                if (searchContainer) {
+                                    searchContainer.style.position = 'relative';
+                                    searchContainer.appendChild(searchResults);
                                 }
                             }
                         })
                         .catch(error => {
                             console.error('Search error:', error);
                         });
+                });
+                
+                // Hide results when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (searchResults && !searchResults.contains(e.target) && e.target !== searchInput) {
+                        searchResults.remove();
+                        searchResults = null;
+                    }
                 });
                 
                 searchInput.focus();

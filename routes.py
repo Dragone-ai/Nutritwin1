@@ -120,19 +120,19 @@ def food_search():
     if not query:
         return jsonify([])
     
-    # Filter foods based on diet preference
+    # Filter foods based on diet preference (case-insensitive search)
     if diet_preference == 'vegan':
         foods = Food.query.filter(
-            Food.name.contains(query),
+            Food.name.ilike(f'%{query}%'),
             Food.diet_type == 'vegan'
         ).limit(10).all()
     elif diet_preference == 'vegetarian':
         foods = Food.query.filter(
-            Food.name.contains(query),
+            Food.name.ilike(f'%{query}%'),
             Food.diet_type.in_(['vegan', 'vegetarian'])
         ).limit(10).all()
     else:
-        foods = Food.query.filter(Food.name.contains(query)).limit(10).all()
+        foods = Food.query.filter(Food.name.ilike(f'%{query}%')).limit(10).all()
     
     return jsonify([{
         'id': food.id,
@@ -160,8 +160,8 @@ def food_combos():
     
     # Get combo foods from database
     for combo_name in combo_suggestions['combos']:
-        # Apply diet filter - use contains for case-insensitive search
-        query = Food.query.filter(Food.name.contains(combo_name))
+        # Apply diet filter - use ilike for case-insensitive search
+        query = Food.query.filter(Food.name.ilike(f'%{combo_name}%'))
         if diet_preference == 'vegan':
             query = query.filter(Food.diet_type == 'vegan')
         elif diet_preference == 'vegetarian':
@@ -178,7 +178,7 @@ def food_combos():
     
     # Get additional side foods
     for side_name in combo_suggestions['additional_sides']:
-        query = Food.query.filter(Food.name.contains(side_name))
+        query = Food.query.filter(Food.name.ilike(f'%{side_name}%'))
         if diet_preference == 'vegan':
             query = query.filter(Food.diet_type == 'vegan')
         elif diet_preference == 'vegetarian':
